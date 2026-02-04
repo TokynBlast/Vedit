@@ -1,0 +1,7 @@
+set video "./heyo.mp4" as v;
+if (x) {
+  return "heyo";
+}
+for x as 1..3 {
+  print("hey :3");
+}
