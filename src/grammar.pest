@@ -1,0 +1,72 @@
+WHITESPACE = _{ " " | "\t" | "\n" | "\r" }
+
+// All keywords in one place
+keyword = @{
+    "set" | "video" | "photo" | "as" | "fn" | "if" | "else"
+  | "while" | "return" | "const" | "int" | "float" | "str" | "bool"
+  | "for"
+}
+
+// Identifier - just don't match keywords
+identifier = @{ !keyword ~ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_" | "-")* }
+
+string = { "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+number = @{ "-"? ~ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT+)? }
+
+// Expressions
+function_call = { identifier ~ "(" ~ expr_list? ~ ")" }
+method_call = { identifier ~ "." ~ identifier ~ "(" ~ expr_list? ~ ")" }
+expr_list = { expr ~ ("," ~ expr)* }
+range = { number ~ ".." ~ number ~ (".." ~ number)? }
+for_loop = { "for" ~ identifier ~ "as" ~ range ~ block }
+expr = {
+    function_call
+  | method_call
+  | number
+  | string
+  | identifier
+  | "(" ~ expr ~ ")"
+}
+
+// Type system
+base_type = { "int" | "float" | "string" | "bool" | "tribool" | "auto" }
+type_spec = { "const"? ~ base_type | "static"? ~ base_type }
+
+// Function parameters
+param = { type_spec ~ identifier }
+param_list = { param ~ ("," ~ param)* }
+
+// Declarations
+var_decl = { "set" ~ type_spec ~ identifier ~ "=" ~ expr ~ ";" }
+video_decl = { "set" ~ "video" ~ string ~ "as" ~ identifier ~ ";" }
+photo_decl = { "set" ~ "photo" ~ string ~ "as" ~ identifier ~ ";" }
+func_decl = { "fn" ~ identifier ~ "(" ~ param_list? ~ ")" ~ block }
+
+// Assignment
+assignment = { identifier ~ "=" ~ expr ~ ";" }
+property_assignment = { identifier ~ "." ~ identifier ~ "=" ~ expr ~ ";" }
+
+// Statements
+statement = {
+    var_decl
+  | video_decl
+  | photo_decl
+  | func_decl
+  | assignment
+  | property_assignment
+  | method_call ~ ";"
+  | function_call ~ ";"
+  | if_stmt
+  | while_stmt
+  | block
+  | for_loop
+  | return_stmt
+}
+
+block = { "{" ~ statement* ~ "}" }
+
+if_stmt = { "if" ~ "(" ~ expr ~ ")" ~ block ~ ("else" ~ block)? }
+while_stmt = { "while" ~ "(" ~ expr ~ ")" ~ block }
+return_stmt = { "return" ~ expr? ~ ";" }
+
+program = { SOI ~ statement* ~ EOI }
